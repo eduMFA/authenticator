@@ -31,7 +31,7 @@ dependencies:
     sdk: flutter
 
   # Cryptography
-  asn1lib: ^1.6.5
+  asn1lib: ^1.6.9
   base32: ^2.2.0
   hex: ^0.2.0
   mutex: ^3.1.0
@@ -42,15 +42,15 @@ dependencies:
   package_info_plus: ^10.2.2
 
   # Firebase
-  firebase_core: ^5.0.0
-  firebase_messaging: ^17.0.0
+  firebase_core: ^5.2.0
+  firebase_messaging: ^17.1.0
 
   # Image and Media
-  flutter_svg: ^2.3.0
-  image: ^4.8.0
-  image_picker: ^1.2.2
-  lottie: ^3.3.3
-  mobile_scanner: ^7.4.2
+  flutter_svg: ^2.5.1
+  image: ^4.13.1
+  image_picker: ^1.2.4
+  lottie: ^3.8.2
+  mobile_scanner: ^7.5.0
 
   # Networking and URI
   app_links: ^7.2.2
@@ -60,7 +60,7 @@ dependencies:
   url_launcher: ^6.3.3
 
   # Notifications
-  flutter_local_notifications: ^22.3.2
+  flutter_local_notifications: ^22.3.3
 
   # Security and Authentication
   flutter_secure_storage: ^11.2.0
@@ -73,7 +73,7 @@ dependencies:
   json_annotation: ^4.12.0
 
   # State Management
-  flutter_riverpod: ^3.4.3
+  flutter_riverpod: ^3.5.0
   flutterlifecyclehooks: ^5.0.0
 
   # Storage
@@ -83,7 +83,7 @@ dependencies:
   cupertino_icons: ^2.0.0
   easy_dynamic_theme: ^2.3.1
   dynamic_color: ^2.1.0
-  material_ui: ^1.7.0
+  material_ui: ^1.11.1
   haptic_feedback: 0.8.0
   path_provider: ^2.1.6
 
@@ -104,13 +104,13 @@ dev_dependencies:
     sdk: flutter
 
   # Code Generation
-  build_runner: ^2.16.1
-  json_serializable: ^6.15.0
+  build_runner: ^2.16.2
+  json_serializable: ^6.15.2
 
   # Linting and Mocking
   flutter_lints: ^6.0.0
   mockito: ^5.8.1
-  test: ^1.31.0
+  test: ^1.32.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
