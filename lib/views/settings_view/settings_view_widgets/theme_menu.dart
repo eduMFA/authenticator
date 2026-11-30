@@ -1,7 +1,8 @@
 import 'package:easy_dynamic_theme/easy_dynamic_theme.dart';
+import 'package:edumfa_authenticator/extensions/theme_extension.dart';
 import 'package:edumfa_authenticator/generated/l10n.dart';
 import 'package:edumfa_authenticator/widgets/dialog_widgets/default_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ThemeMenu extends StatelessWidget {
   const ThemeMenu({super.key});
@@ -14,8 +15,8 @@ class ThemeMenu extends StatelessWidget {
         scrollable: true,
         title: Text(S.of(context).theme),
         content: RadioGroup<ThemeMode>(
-          groupValue: EasyDynamicTheme.of(context).themeMode,
-          onChanged: (dynamic themeMode) => _changeTheme(context, themeMode),
+          groupValue: context.themeMode,
+          onChanged: (themeMode) => _changeTheme(context, themeMode),
           child: Column(
             children: [
               RadioListTile(

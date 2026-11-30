@@ -22,7 +22,7 @@
   limitations under the License.
 */
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Widget that defines the structure and look of groups on the settings screen.
 class SettingsGroup extends StatelessWidget {

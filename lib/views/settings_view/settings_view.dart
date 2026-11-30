@@ -9,7 +9,7 @@ import 'package:edumfa_authenticator/views/settings_view/settings_view_widgets/a
 import 'package:edumfa_authenticator/views/settings_view/settings_view_widgets/push_token_view.dart';
 import 'package:edumfa_authenticator/views/settings_view/settings_view_widgets/settings_tile.dart';
 import 'package:edumfa_authenticator/views/view_interface.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_svg/svg.dart';

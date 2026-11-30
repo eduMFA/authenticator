@@ -5,7 +5,7 @@ import 'package:edumfa_authenticator/views/tokens_view/tokens_view_widgets/no_to
 import 'package:edumfa_authenticator/views/tokens_view/tokens_view_widgets/poll_loading_indicator.dart';
 import 'package:edumfa_authenticator/views/tokens_view/tokens_view_widgets/token_widgets/push_token_widget.dart';
 import 'package:edumfa_authenticator/widgets/conditional_refresh_indicator.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class TokensList extends ConsumerStatefulWidget {

@@ -1,5 +1,14 @@
+import 'package:easy_dynamic_theme/easy_dynamic_theme.dart';
 import 'package:edumfa_authenticator/generated/l10n.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
+extension AppThemeMode on BuildContext {
+  ThemeMode get themeMode => switch (EasyDynamicTheme.of(this).themeMode?.name) {
+    'light' => ThemeMode.light,
+    'dark' => ThemeMode.dark,
+    _ => ThemeMode.system,
+  };
+}
 
 extension ThemeExtension on ThemeMode {
 

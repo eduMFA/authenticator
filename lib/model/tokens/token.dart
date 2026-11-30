@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:edumfa_authenticator/utils/identifiers.dart';
 import 'package:edumfa_authenticator/model/enums/token_types.dart';

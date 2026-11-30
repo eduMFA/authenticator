@@ -4,7 +4,7 @@ import 'package:edumfa_authenticator/utils/lock_auth.dart';
 import 'package:edumfa_authenticator/utils/logger.dart';
 import 'package:edumfa_authenticator/utils/riverpod_providers.dart';
 import 'package:edumfa_authenticator/widgets/dialog_widgets/default_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class TokenEditSheet extends StatefulWidget {
   static const maxTokenLength = 30;

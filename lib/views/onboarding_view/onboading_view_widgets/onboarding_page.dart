@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class OnboardingPage extends StatelessWidget {
   const OnboardingPage({super.key, required, required this.title, required this.subtitle, this.onPressed, this.buttonTitle});

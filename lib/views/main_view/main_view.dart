@@ -7,7 +7,7 @@ import 'package:edumfa_authenticator/views/tokens_view/tokens_view.dart';
 import 'package:edumfa_authenticator/views/view_interface.dart';
 import 'package:edumfa_authenticator/widgets/navigation_item.dart';
 import 'package:edumfa_authenticator/widgets/push_request_listener.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutterlifecyclehooks/flutterlifecyclehooks.dart';
 import 'package:haptic_feedback/haptic_feedback.dart';

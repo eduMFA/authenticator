@@ -22,19 +22,19 @@
 */
 import 'dart:io';
 
+import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
 import 'package:dynamic_color/dynamic_color.dart';
-import 'package:easy_dynamic_theme/easy_dynamic_theme.dart';
+import 'package:edumfa_authenticator/extensions/theme_extension.dart';
 import 'package:edumfa_authenticator/generated/l10n.dart';
-import 'package:edumfa_authenticator/utils/color_scheme_utils.dart';
 import 'package:edumfa_authenticator/utils/utils.dart';
 import 'package:edumfa_authenticator/views/settings_view/settings_view_widgets/about_view.dart';
 import 'package:edumfa_authenticator/views/settings_view/settings_view_widgets/appearance_view.dart';
 import 'package:edumfa_authenticator/views/settings_view/settings_view_widgets/push_token_view.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:edumfa_authenticator/utils/globals.dart';
 import 'package:edumfa_authenticator/utils/logger.dart';
 import 'package:edumfa_authenticator/utils/riverpod_providers.dart';
@@ -81,10 +81,10 @@ class EduMFAAuthenticator extends ConsumerWidget {
       return DynamicColorBuilder(
           builder: (lightDynamic, darkDynamic) {
             ThemeData lightTheme = ThemeData(
-              colorScheme: lightDynamic?.toFlutterColorScheme() ?? ColorScheme.fromSeed(seedColor: brandColor),
+              colorScheme: lightDynamic ?? ColorScheme.fromSeed(seedColor: brandColor),
             );
             ThemeData darkTheme = ThemeData(
-              colorScheme: darkDynamic?.toFlutterColorScheme() ?? ColorScheme.fromSeed(seedColor: brandColor, brightness: Brightness.dark),
+              colorScheme: darkDynamic ?? ColorScheme.fromSeed(seedColor: brandColor, brightness: Brightness.dark),
             );
             final navigationRailThemeData = NavigationRailThemeData(
                 backgroundColor: Colors.black,
@@ -110,7 +110,7 @@ class EduMFAAuthenticator extends ConsumerWidget {
               theme: lightTheme,
               darkTheme: darkTheme,
               scaffoldMessengerKey: globalSnackbarKey, // <= this
-              themeMode: EasyDynamicTheme.of(context).themeMode,
+              themeMode: context.themeMode,
               initialRoute: SplashScreen.routeName,
               routes: {
                 AboutSettingsView.routeName: (context) => const AboutSettingsView(),

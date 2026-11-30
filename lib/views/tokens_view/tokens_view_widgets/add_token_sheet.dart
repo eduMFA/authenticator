@@ -4,7 +4,7 @@ import 'package:edumfa_authenticator/generated/l10n.dart';
 import 'package:edumfa_authenticator/utils/riverpod_providers.dart';
 import 'package:edumfa_authenticator/views/tokens_view/tokens_view_widgets/token_add_widgets/qr_code_scanner.dart';
 import 'package:edumfa_authenticator/views/tokens_view/tokens_view_widgets/token_add_widgets/upload_qr_code_button.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 

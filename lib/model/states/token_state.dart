@@ -1,5 +1,5 @@
 import 'package:collection/collection.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:edumfa_authenticator/utils/logger.dart';
 import 'package:edumfa_authenticator/model/enums/push_token_rollout_state.dart';
