@@ -1,15 +1,29 @@
 import 'dart:io';
 
 import 'package:edumfa_authenticator/generated/l10n.dart';
+import 'package:edumfa_authenticator/utils/globals.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 bool _hasShownMigrationNoticeThisAppRun = false;
+bool _isShowingTokenMigrationDialog = false;
+
+Future<void> showTokenMigrationDialog() async {
+  final context = globalNavigatorKey.currentContext;
+  if (context == null || _isShowingTokenMigrationDialog) return;
+
+  _isShowingTokenMigrationDialog = true;
+  try {
+    await _showMigrationDialog(context, tokenVersionMismatch: true);
+  } finally {
+    _isShowingTokenMigrationDialog = false;
+  }
+}
 
 Future<void> showMigrationNoticePopup(BuildContext context) async {
-  if (_hasShownMigrationNoticeThisAppRun) return;
+  if (!context.mounted || _hasShownMigrationNoticeThisAppRun) return;
 
   final currentRoute = ModalRoute.of(context);
   if (currentRoute?.isCurrent != true) {
@@ -21,20 +35,29 @@ Future<void> showMigrationNoticePopup(BuildContext context) async {
 
   _hasShownMigrationNoticeThisAppRun = true;
 
+  await _showMigrationDialog(context);
+}
+
+Future<void> _showMigrationDialog(
+  BuildContext context, {
+  bool tokenVersionMismatch = false,
+}) async {
   await showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.72),
     pageBuilder: (context, animation, secondaryAnimation) =>
-        const _MigrationNoticeDialog(),
+        MigrationNoticeDialog(tokenVersionMismatch: tokenVersionMismatch),
     transitionBuilder: (context, animation, secondaryAnimation, child) =>
         FadeTransition(opacity: animation, child: child),
   );
 }
 
-class _MigrationNoticeDialog extends StatelessWidget {
-  const _MigrationNoticeDialog();
+class MigrationNoticeDialog extends StatelessWidget {
+  final bool tokenVersionMismatch;
+
+  const MigrationNoticeDialog({this.tokenVersionMismatch = false, super.key});
 
   static const _androidStoreUri =
       'https://play.google.com/store/apps/details?id=io.edumfa.app';
@@ -83,7 +106,9 @@ class _MigrationNoticeDialog extends StatelessWidget {
                               ),
                               const SizedBox(height: 40),
                               Text(
-                                'Switch to the new eduMFA app',
+                                tokenVersionMismatch
+                                    ? 'This token requires EduMFA Push'
+                                    : 'Switch to EduMFA Push',
                                 textAlign: TextAlign.center,
                                 style: textTheme.headlineSmall?.copyWith(
                                   color: colorScheme.onSurface,
@@ -92,7 +117,9 @@ class _MigrationNoticeDialog extends StatelessWidget {
                               ),
                               const SizedBox(height: 16),
                               Text(
-                                'This eduMFA Authenticator app has reached the end of active development. Install the new eduMFA app to continue receiving security updates, compatibility improvements, and new features.',
+                                tokenVersionMismatch
+                                    ? 'This token uses a newer enrollment protocol that eduMFA Authenticator does not support, so it has not been added. Your existing tokens have not been changed. Install EduMFA Push, then roll out a new token from your institution portal and enroll it in the new app.'
+                                    : 'This eduMFA Authenticator app has reached the end of active development. Install EduMFA Push to continue receiving security updates, compatibility improvements, and new features.',
                                 textAlign: TextAlign.center,
                                 style: textTheme.bodyLarge?.copyWith(
                                   color: colorScheme.onSurfaceVariant,
@@ -138,13 +165,11 @@ class _MigrationNoticeDialog extends StatelessWidget {
                               ),
                               const _FaqItem(
                                 question: 'Can I keep using this app?',
-                                answer:
-                                    'Yes. Existing tokens continue to work, but this app will no longer receive security updates or new functionality.',
+                                answer: 'Yes. You can continue using this app for now, but it may stop working in the future. We recommend migrating to EduMFA Push.',
                               ),
                               const _FaqItem(
                                 question: 'How do I move to the new app?',
-                                answer:
-                                    'Install eduMFA, then roll out a new token from your institution portal.',
+                                answer: 'Install EduMFA Push, then roll out a new token from your institution portal and enroll it in the new app.',
                               ),
                             ],
                           ),
@@ -181,7 +206,7 @@ class _MigrationNoticeDialog extends StatelessWidget {
                           FilledButton.icon(
                             onPressed: _openStore,
                             icon: const Icon(Icons.store),
-                            label: const Text('Install new app'),
+                            label: const Text('Install EduMFA Push'),
                           ),
                           const SizedBox(height: 8),
                           TextButton(
