@@ -19,8 +19,6 @@ class _StatusBarState extends ConsumerState<StatusBar> {
   (String, String?)? currentStatusMessage;
   Queue<(String, String?)> statusbarQueue = Queue();
 
-  late Function(DismissDirection) onDismissed;
-
   OverlayEntry? statusbarOverlay;
   ScaffoldFeatureController? snackbarController;
 
@@ -32,18 +30,16 @@ class _StatusBarState extends ConsumerState<StatusBar> {
   }
 
   @override
-  void initState() {
-    onDismissed = (direction) {
-      setState(() {
-        currentStatusMessage = null;
-        statusbarOverlay!.remove();
-        statusbarOverlay = null;
-        ref.read(statusMessageProvider.notifier).state = null;
-        _tryPop();
-      });
-    };
+  void dispose() {
+    _removeStatusbarOverlay();
+    super.dispose();
+  }
 
-    super.initState();
+  void _removeStatusbarOverlay() {
+    final entry = statusbarOverlay;
+    statusbarOverlay = null;
+    entry?.remove();
+    entry?.dispose();
   }
 
   void _addToQueueIfNotInQueue((String, String?)? statusMessage) {
@@ -62,22 +58,26 @@ class _StatusBarState extends ConsumerState<StatusBar> {
   }
 
   void _showStatusbarOverlay((String, String?) statusMessage) {
-    final statusText = statusMessage.$1;
-    final statusSubText = statusMessage.$2;
-    if (statusbarOverlay != null) {
-      statusbarOverlay?.remove();
-      statusbarOverlay = null;
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
 
-    statusbarOverlay = OverlayEntry(
-      builder: (context) => StatusBarOverlayEntry(
-        onDismissed: onDismissed,
-        statusText: statusText,
-        statusSubText: statusSubText,
-      ),
-    );
-    WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
-      Overlay.of(context).insert(statusbarOverlay!);
+      late final OverlayEntry entry;
+      entry = OverlayEntry(
+        builder: (context) => StatusBarOverlayEntry(
+          onDismissed: (_) {
+            if (!mounted || statusbarOverlay != entry) return;
+
+            _removeStatusbarOverlay();
+            currentStatusMessage = null;
+            ref.read(statusMessageProvider.notifier).state = null;
+            _tryPop();
+          },
+          statusText: statusMessage.$1,
+          statusSubText: statusMessage.$2,
+        ),
+      );
+      Overlay.of(context).insert(entry);
+      statusbarOverlay = entry;
     });
   }
 }
@@ -99,14 +99,15 @@ class _StatusBarOverlayEntryState extends State<StatusBarOverlayEntry> with Sing
   static const double padding = 10;
   static const Duration showDuration = Duration(seconds: 5);
   late AnimationController autoDismissAnimationController;
+  late final CurvedAnimation _autoDismissCurve;
   late Animation autoDismissAnimation;
   late Function(DismissDirection) onDismissed;
 
   @override
   void initState() {
     autoDismissAnimationController = AnimationController(vsync: this, duration: showDuration);
-    final curvedAnimation = CurvedAnimation(parent: autoDismissAnimationController, curve: Curves.easeOut);
-    autoDismissAnimation = Tween<double>(begin: 1, end: 0).animate(curvedAnimation)
+    _autoDismissCurve = CurvedAnimation(parent: autoDismissAnimationController, curve: Curves.easeOut);
+    autoDismissAnimation = Tween<double>(begin: 1, end: 0).animate(_autoDismissCurve)
       ..addListener(() {
         setState(() {});
       });
@@ -125,6 +126,13 @@ class _StatusBarOverlayEntryState extends State<StatusBarOverlayEntry> with Sing
     };
 
     super.initState();
+  }
+
+  @override
+  void dispose() {
+    _autoDismissCurve.dispose();
+    autoDismissAnimationController.dispose();
+    super.dispose();
   }
 
   @override
