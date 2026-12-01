@@ -5,6 +5,7 @@ import 'package:edumfa_authenticator/utils/identifiers.dart';
 import 'package:edumfa_authenticator/utils/logger.dart';
 import 'package:edumfa_authenticator/utils/supported_versions.dart';
 import 'package:edumfa_authenticator/utils/view_utils.dart';
+import 'package:edumfa_authenticator/widgets/migration_notice_popup.dart';
 import 'package:edumfa_authenticator/processors/scheme_processors/token_import_scheme_processors/token_import_scheme_processor_interface.dart';
 
 class OtpAuthProcessor extends TokenImportSchemeProcessor {
@@ -19,6 +20,13 @@ class OtpAuthProcessor extends TokenImportSchemeProcessor {
     Map<String, dynamic> uriMap;
     try {
       uriMap = _parseEduMFAPushToken(uri);
+    } on _UnsupportedPushTokenVersion catch (e) {
+      Logger.warning(
+        'Unsupported push token version: ${e.version}',
+        name: 'OtpAuthProcessor#processUri',
+      );
+      await showTokenMigrationDialog();
+      return [];
     } on ArgumentError catch (e, s) {
       // Error while parsing qr code.
       Logger.warning('Malformed QR code:', name: 'token_notifier.dart#_handleOtpAuth', error: e, stackTrace: s);
@@ -36,6 +44,12 @@ class OtpAuthProcessor extends TokenImportSchemeProcessor {
     }
     return [newToken];
   }
+}
+
+class _UnsupportedPushTokenVersion implements Exception {
+  final int version;
+
+  const _UnsupportedPushTokenVersion(this.version);
 }
 
 Map<String, dynamic> _parseEduMFAPushToken(Uri uri) {
@@ -65,11 +79,7 @@ Map<String, dynamic> _parseEduMFAPushToken(Uri uri) {
     Logger.info('Parsing push token with version: $pushVersion', name: 'parsing_utils.dart#parseEduMFAPushToken');
 
     if (pushVersion > maxPushTokenVersion) {
-      throw ArgumentError.value(
-        'Unsupported version: $pushVersion',
-        'QrParser#parseEduMFAPushToken',
-        'The piauth version [$pushVersionAsString] is not supported by this version of the app.',
-      );
+      throw _UnsupportedPushTokenVersion(pushVersion);
     }
   } on FormatException {
     throw ArgumentError.value(
