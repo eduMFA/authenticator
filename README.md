@@ -21,11 +21,18 @@ For serializing the model of this application (i.e., the tokens) we use generate
 
 ## Secure storage upgrades
 
-The app uses `flutter_secure_storage` 11 with the existing default storage namespace and encryption algorithms. Android API 24 or newer is required, which is already the minimum for the configured Flutter SDK.
+The app pins `flutter_secure_storage` to 10.3.4 so Android users can upgrade directly from 6.0.1 (storage v9) or 6.0.2 (storage v11). Version 10 retains the legacy RSA/PKCS1 and AES/CBC ciphers and migrates them to RSA/OAEP and AES/GCM on first storage access. Keep this compatibility reader available: users can skip app releases, so an intermediate release alone cannot guarantee migration. Do not upgrade to storage v11 without a legacy recovery path.
 
-Before releasing this version to Android users on `flutter_secure_storage` 9 or earlier, release an intermediate app version using 10.x and have users open it to migrate their stored tokens. Installing a v10-based app without opening it does not migrate data. Version 11 removed the legacy ciphers and EncryptedSharedPreferences backend, so users who skip the migration cannot have their old tokens decrypted by v11. See the [upstream migration notes](https://pub.dev/packages/flutter_secure_storage/changelog).
+Android migration is enabled with encrypted backups (`migrateWithBackup: true`) and automatic resets disabled (`resetOnError: false`). The application ID, signing identity, default storage namespace, and key prefix must stay the same. The iOS native writer continues to update Keychain items without deleting them first. Load failures propagate without replacing the token state with an empty list or offering a storage reset. Logs include fixed failure categories without native details or token values.
 
-The repository checks upgrade status before loading tokens and shows the existing decryption recovery dialog when legacy data is unreadable. Automatic deletion on Android storage errors is disabled; deletion requires the user's confirmation in that dialog. Native upgrade preservation still needs testing with a v10 installation containing tokens before publishing.
+Before publishing, verify in-place upgrades on an Android device using the same signing key:
+
+1. Install 6.0.1, add test tokens, and fully close the app.
+2. Install this compatibility update without uninstalling or clearing data. Open it and verify all tokens, then close and reopen it again.
+3. Repeat with 6.0.1 followed by 6.0.2, trigger the reported upgrade failure without resetting storage, and then install this update. Verify recovery and persistence.
+4. Check an existing migrated v10/v11 installation and a fresh installation as well.
+
+The compatibility update must have a higher Android version code than the installed app. Recovery requires the original encrypted records and encryption keys; this cannot restore data already deleted by a reset, uninstall, or lost keys. Flutter unit tests mock the native channel and do not verify on-device cryptographic migration.
 
 # Tests
 

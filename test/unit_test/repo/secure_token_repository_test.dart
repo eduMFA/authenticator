@@ -3,9 +3,11 @@ import 'dart:async';
 
 import 'package:edumfa_authenticator/model/tokens/push_token.dart';
 import 'package:edumfa_authenticator/repo/secure_token_repository.dart';
+import 'package:edumfa_authenticator/utils/logger.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:logger/logger.dart' as logging;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -14,7 +16,6 @@ void main() {
   final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   late List<MethodCall> calls;
   late Map<String, String> values;
-  late String upgradeState;
   String? failingOperation;
   Completer<void>? deletion;
 
@@ -22,7 +23,6 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     calls = [];
     values = {};
-    upgradeState = 'ok';
     failingOperation = null;
     deletion = null;
     messenger.setMockMethodCallHandler(channel, (call) async {
@@ -32,8 +32,6 @@ void main() {
         throw PlatformException(code: 'keychain_unavailable', details: -25308);
       }
       switch (call.method) {
-        case 'checkUpgradeStatus':
-          return <String, Object>{'state': upgradeState};
         case 'readAll':
           return Map<String, String>.of(values);
         case 'read':
@@ -64,7 +62,7 @@ void main() {
 
     expect(tokens.single.id, token.id);
     expect(tokens.single.label, token.label);
-    expect(calls.map((call) => call.method), ['checkUpgradeStatus', 'readAll']);
+    expect(calls.map((call) => call.method), ['readAll']);
     expect(await SecureTokenRepository.getCurrentFirebaseToken(), 'current-firebase-token');
     expect(await SecureTokenRepository.getNewFirebaseToken(), 'new-firebase-token');
     await SecureTokenRepository.setNewFirebaseToken('refreshed-token');
@@ -74,29 +72,34 @@ void main() {
       final arguments = call.arguments as Map<Object?, Object?>;
       final options = arguments['options']! as Map<Object?, Object?>;
       expect(options['resetOnError'], 'false');
+      expect(options['migrateOnAlgorithmChange'], 'true');
+      expect(options['migrateWithBackup'], 'true');
       expect(options['storageNamespace'], isEmpty);
       expect(options['preferencesKeyPrefix'], isEmpty);
     }
   });
 
-  for (final state in ['legacyDataUnreadable', 'legacyDataDiscarded']) {
-    test('handles $state before accessing stored tokens', () async {
-      upgradeState = state;
-      values['app_v3_id'] = 'legacy ciphertext';
-
-      await expectLater(repository.loadTokens(), throwsA(isA<PlatformException>()));
-
-      expect(calls.map((call) => call.method), ['checkUpgradeStatus']);
-      expect(values['app_v3_id'], 'legacy ciphertext');
+  test('preserves storage and propagates native migration failures', () async {
+    final output = _CapturedLogs();
+    final previousLogger = Logger.print;
+    Logger.print = logging.Logger(output: output, printer: logging.SimplePrinter(colors: false));
+    addTearDown(() => Logger.print = previousLogger);
+    values['app_v3_id'] = 'legacy ciphertext';
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      throw PlatformException(
+        code: 'Exception encountered',
+        message: 'Non-biometric migration failed',
+        details: 'java.security.InvalidKeyException: secret-token-value',
+      );
     });
-  }
 
-  test('allows reads when upgrade inspection needs authentication', () async {
-    upgradeState = 'unknown';
+    await expectLater(repository.loadTokens(), throwsA(isA<PlatformException>().having((error) => error.code, 'code', 'Exception encountered')));
 
-    expect(await repository.loadTokens(), isEmpty);
-
-    expect(calls.map((call) => call.method), ['checkUpgradeStatus', 'readAll']);
+    expect(calls.map((call) => call.method), ['readAll']);
+    expect(values['app_v3_id'], 'legacy ciphertext');
+    expect(output.lines.join('\n'), contains('invalidkeyexception'));
+    expect(output.lines.join('\n'), isNot(contains('secret-token-value')));
   });
 
   test('preserves unreadable records and loads every healthy token', () async {
@@ -174,4 +177,11 @@ void main() {
     expect(await repository.saveOrReplaceTokens([token]), [token]);
     expect(calls, isEmpty); // Never fall back to the plugin's destructive writer.
   });
+}
+
+class _CapturedLogs extends logging.LogOutput {
+  final lines = <String>[];
+
+  @override
+  void output(logging.OutputEvent event) => lines.addAll(event.lines);
 }

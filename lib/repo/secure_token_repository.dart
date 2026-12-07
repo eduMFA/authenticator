@@ -25,8 +25,6 @@
 
 import 'dart:convert';
 
-import 'package:edumfa_authenticator/generated/l10n.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -34,12 +32,7 @@ import 'package:mutex/mutex.dart';
 import 'package:edumfa_authenticator/interfaces/repo/token_repository.dart';
 import 'package:edumfa_authenticator/model/tokens/token.dart';
 import 'package:edumfa_authenticator/utils/logger.dart';
-import 'package:edumfa_authenticator/utils/riverpod_providers.dart';
 import 'package:edumfa_authenticator/utils/view_utils.dart';
-
-import 'package:edumfa_authenticator/views/settings_view/settings_view_widgets/send_error_dialog.dart';
-import 'package:edumfa_authenticator/widgets/dialog_widgets/default_dialog.dart';
-import 'package:edumfa_authenticator/widgets/dialog_widgets/default_dialog_button.dart';
 
 // TODO How to test the behavior of this class?
 class SecureTokenRepository implements TokenRepository {
@@ -53,8 +46,9 @@ class SecureTokenRepository implements TokenRepository {
   static Future<T> protect<T>(Future<T> Function() f) => _m.protect(f);
 
   static const FlutterSecureStorage _storage = FlutterSecureStorage(
-    // Keep unreadable data until the user explicitly confirms deletion.
-    aOptions: AndroidOptions(resetOnError: false),
+    // v10 can migrate legacy Android ciphers; v11 cannot read them at all.
+    // Keep the existing namespace and preserve data if migration fails.
+    aOptions: AndroidOptions(resetOnError: false, migrateOnAlgorithmChange: true, migrateWithBackup: true),
   );
 
   static const String _GLOBAL_PREFIX = 'app_v3_';
@@ -114,28 +108,21 @@ class SecureTokenRepository implements TokenRepository {
   Future<List<Token>> loadTokens() async {
     late Map<String, String> keyValueMap;
     try {
-      final upgradeStatus = await _storage.checkUpgradeStatus();
-      if (upgradeStatus.hasDataLoss) {
-        throw PlatformException(
-          code: 'secure_storage_upgrade_failed',
-          message: 'Secure storage requires recovery after an upgrade.',
-          details: upgradeStatus.reason.name,
-        );
-      }
+      // The v10 native reader migrates legacy encryption before returning data.
       keyValueMap = await _storage.readAll();
     } on PlatformException catch (e, s) {
       Logger.warning(
-        'Token storage could not be read (${e.code}); existing records were preserved.',
+        'Token storage could not be read (${e.code}; ${_storageFailureReason(e)}). '
+        'Automatic reset is disabled; no reset was requested.',
         name: 'secure_token_repository.dart#loadTokens',
         stackTrace: s,
         verbose: true,
       );
-      // Only a reported upgrade failure may offer a reset. Access errors do not establish corruption.
-      if (e.code == 'secure_storage_upgrade_failed') {
-        _decryptErrorDialog();
-      } else {
-        showMessage(message: 'Tokens could not be loaded. Unlock your device and retry.');
-      }
+      showMessage(
+        message: !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+            ? 'Tokens could not be loaded. Retry or contact support. Do not reset app data.'
+            : 'Tokens could not be loaded. Unlock your device and retry.',
+      );
       rethrow;
     }
 
@@ -213,88 +200,19 @@ class SecureTokenRepository implements TokenRepository {
   static Future<String?> getNewFirebaseToken() async => _storage.read(key: _NEW_APP_TOKEN_KEY);
 }
 
-Future<void> _decryptErrorDialog() => showAsyncDialog(
-      barrierDismissible: false,
-      builder: (context) => DefaultDialog(
-        title: Text(S.of(context).decryptErrorTitle),
-        content: Text(S.of(context).decryptErrorContent),
-        actions: [
-          DefaultDialogButton(
-            onPressed: () async {
-              final isDataDeleted = await _decryptErrorDeleteTokenConfirmationDialog();
-              if (isDataDeleted == true) {
-                // ignore: use_build_context_synchronously
-                Navigator.pop(context);
-                globalRef?.read(tokenProvider.notifier).loadStateFromRepo();
-              }
-            },
-            child: Text(
-              S.of(context).decryptErrorButtonDelete,
-              style: TextStyle(color: ColorScheme.of(context).error),
-            ),
-          ),
-          DefaultDialogButton(
-              child: Text(S.of(context).decryptErrorButtonSendError),
-              onPressed: () async {
-                Logger.info('Sending error report', name: 'storage_utils.dart#_decryptErrorDialog');
-                await showDialog(
-                  context: context,
-                  builder: (context) => const SendErrorDialog(),
-                  useRootNavigator: false,
-                );
-              }),
-          DefaultDialogButton(
-            onPressed: () async {
-              showDialog(
-                barrierDismissible: false,
-                context: context,
-                builder: (context) => const Center(
-                  child: SizedBox(
-                    height: 50,
-                    width: 50,
-                    child: CircularProgressIndicator(),
-                  ),
-                ),
-              );
-              await Future.delayed(
-                const Duration(milliseconds: 500),
-              );
-              // ignore: use_build_context_synchronously
-              Navigator.pop(context);
-              // ignore: use_build_context_synchronously
-              Navigator.pop(context);
-              globalRef?.read(tokenProvider.notifier).loadStateFromRepo();
-            },
-            child: Text(S.of(context).decryptErrorButtonRetry),
-          ),
-        ],
-      ),
-    );
-
-Future<bool?> _decryptErrorDeleteTokenConfirmationDialog() => showAsyncDialog<bool>(
-      builder: (context) => DefaultDialog(
-        title: Text(S.of(context).decryptErrorTitle),
-        content: Text(S.of(context).decryptErrorDeleteConfirmationContent),
-        actions: [
-          DefaultDialogButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(S.of(context).cancel),
-          ),
-          DefaultDialogButton(
-            onPressed: () async {
-              Logger.info(
-                'Deleting all tokens from secure storage',
-                name: 'storage_utils.dart#_decryptErrorDeleteTokenConfirmationDialog',
-                verbose: true,
-              );
-              await SecureTokenRepository._storage.deleteAll();
-              if (context.mounted) Navigator.pop(context, true);
-            },
-            child: Text(
-              S.of(context).decryptErrorButtonDelete,
-              style: TextStyle(color: ColorScheme.of(context).error),
-            ),
-          ),
-        ],
-      ),
-    );
+// Only log fixed categories: native exception details may contain stored values.
+String _storageFailureReason(PlatformException error) {
+  final diagnostic = '${error.message} ${error.details}'.toLowerCase();
+  for (final reason in [
+    'keypermanentlyinvalidatedexception',
+    'unrecoverablekeyexception',
+    'aeadbadtagexception',
+    'badpaddingexception',
+    'invalidkeyexception',
+    'migration failed',
+    'failed to migrate',
+  ]) {
+    if (diagnostic.contains(reason)) return reason;
+  }
+  return 'unclassified storage failure';
+}
