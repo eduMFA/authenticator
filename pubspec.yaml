@@ -60,7 +60,7 @@ dependencies:
   url_launcher: ^6.3.3
 
   # Notifications
-  flutter_local_notifications: ^22.3.3
+  flutter_local_notifications: ^23.0.0
 
   # Security and Authentication
   # Keep legacy Android ciphers available for users skipping intermediate releases.
